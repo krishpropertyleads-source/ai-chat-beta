@@ -1,55 +1,72 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Chat Beta</title>
-    <style>
-      body { font-family: system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; }
-      #chat { border: 1px solid #ddd; border-radius: 8px; padding: 12px; height: 60vh; overflow-y: auto; }
-      .msg { margin: 8px 0; white-space: pre-wrap; }
-      .user { font-weight: 600; }
-      form { display: flex; gap: 8px; margin-top: 12px; }
-      input { flex: 1; padding: 10px; }
-      button { padding: 10px 16px; cursor: pointer; }
-    </style>
-  </head>
-  <body>
-    <h2>AI Chat Beta</h2>
-    <label><input type="checkbox" id="pro" /> Pro model routing (isPro)</label>
-    <div id="chat"></div>
-    <form id="form">
-      <input id="input" placeholder="Ask anything..." required />
-      <button type="submit">Send</button>
-    </form>
-    <script>
-      const chat = document.getElementById("chat");
-      const form = document.getElementById("form");
-      const input = document.getElementById("input");
-      const pro = document.getElementById("pro");
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chat Beta</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+    #chat { border: 1px solid #ddd; border-radius: 8px; padding: 12px; height: 60vh; overflow-y: auto; }
+    .msg { margin: 8px 0; white-space: pre-wrap; }
+    .user { font-weight: 600; }
+    .badge { display: inline-block; font-size: 12px; background: #eef2ff; padding: 2px 8px; border-radius: 999px; margin-left: 6px; font-weight: 400; }
+    pre { background: #111827; color: #f9fafb; padding: 10px; border-radius: 6px; overflow-x: auto; white-space: pre; }
+    code { font-family: ui-monospace, monospace; }
+    form { display: flex; gap: 8px; margin-top: 12px; }
+    input { flex: 1; padding: 10px; }
+    button { padding: 10px 16px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h2>AI Chat Beta</h2>
+  <label><input type="checkbox" id="pro" /> Pro model routing (isPro)</label>
+  <div id="chat"></div>
+  <form id="form">
+    <input id="input" placeholder="Ask anything..." required />
+    <button type="submit">Send</button>
+  </form>
+  <script>
+    const chat = document.getElementById("chat");
+    const form = document.getElementById("form");
+    const input = document.getElementById("input");
+    const pro = document.getElementById("pro");
 
-      function addMsg(role, text) {
-        const div = document.createElement("div");
-        div.className = "msg " + role;
-        div.textContent = (role === "user" ? "You: " : "AI: ") + text;
-        chat.appendChild(div);
-        chat.scrollTop = chat.scrollHeight;
-      }
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
 
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const message = input.value.trim();
-        if (!message) return;
-        addMsg("user", message);
-        input.value = "";
-        const res = await fetch("/api/chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message, isPro: pro.checked })
-        });
-        const data = await res.json();
-        addMsg("ai", data.reply || data.error || "No response");
+    function formatReply(text) {
+      const escaped = escapeHtml(text);
+      return escaped.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (_, lang, code) =>
+        `<pre><code class="lang-${lang}">${code.trim()}</code></pre>`
+      );
+    }
+
+    function addMsg(role, text, model) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      const prefix = role === "user" ? "You: " : "AI: ";
+      const badge = model ? `<span class="badge">${escapeHtml(model)}</span>` : "";
+      const body = role === "user" ? escapeHtml(text) : formatReply(text);
+      div.innerHTML = `${prefix}${badge}<div>${body}</div>`;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = input.value.trim();
+      if (!message) return;
+      addMsg("user", message);
+      input.value = "";
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, isPro: pro.checked })
       });
-    </script>
-  </body>
+      const data = await res.json();
+      addMsg("ai", data.reply || data.error || "No response", data.model);
+    });
+  </script>
+</body>
 </html>
