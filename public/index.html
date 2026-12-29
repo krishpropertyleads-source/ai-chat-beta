@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Chat Beta</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+      #chat { border: 1px solid #ddd; border-radius: 8px; padding: 12px; height: 60vh; overflow-y: auto; }
+      .msg { margin: 8px 0; white-space: pre-wrap; }
+      .user { font-weight: 600; }
+      form { display: flex; gap: 8px; margin-top: 12px; }
+      input { flex: 1; padding: 10px; }
+      button { padding: 10px 16px; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <h2>AI Chat Beta</h2>
+    <label><input type="checkbox" id="pro" /> Pro model routing (isPro)</label>
+    <div id="chat"></div>
+    <form id="form">
+      <input id="input" placeholder="Ask anything..." required />
+      <button type="submit">Send</button>
+    </form>
+    <script>
+      const chat = document.getElementById("chat");
+      const form = document.getElementById("form");
+      const input = document.getElementById("input");
+      const pro = document.getElementById("pro");
+
+      function addMsg(role, text) {
+        const div = document.createElement("div");
+        div.className = "msg " + role;
+        div.textContent = (role === "user" ? "You: " : "AI: ") + text;
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+      }
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const message = input.value.trim();
+        if (!message) return;
+        addMsg("user", message);
+        input.value = "";
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message, isPro: pro.checked })
+        });
+        const data = await res.json();
+        addMsg("ai", data.reply || data.error || "No response");
+      });
+    </script>
+  </body>
+</html>
