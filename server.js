@@ -10,7 +10,7 @@ function pickModel(prompt = "", isPro = false) {
     isPro ||
     text.length > 350 ||
     /code|script|sql|architecture|essay|analysis|debug|plan/.test(text);
-  return needsHeavy ? "gemini-2.5-flash" : "gemini-2.5-flash-lite";
+  return needsHeavy ? "gemini-3.5-flash" : "gemini-3.5-flash-lite";
 }
 
 app.post("/api/chat", async (req, res) => {
