@@ -86,7 +86,8 @@ app.post("/api/chat", async (req, res) => {
 
   if (process.env.GEMINI_API_KEY) {
     try {
-      const apiModel = isPro ? "gemini-2.5-pro" : "gemini-2.5-flash";
+      const apiModel = isPro ? "gemini-3.8-flash" : "gemini-3.5-flash-lite";
+      
       const r = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${apiModel}:generateContent?key=${process.env.GEMINI_API_KEY}`,
         {
